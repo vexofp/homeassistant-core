@@ -5,7 +5,7 @@ import logging
 from typing import Any, Literal, override
 
 from wyoming.asr import Transcript
-from wyoming.client import AsyncTcpClient
+from wyoming.client import AsyncClient, AsyncTcpClient, AsyncUnixClient
 from wyoming.error import Error
 from wyoming.handle import Handled, NotHandled
 from wyoming.info import HandleProgram, IntentProgram
@@ -131,9 +131,11 @@ class WyomingConversationEntity(
                     self.hass, session, user_input
                 ) as chat_log,
             ):
-                async with AsyncTcpClient(
-                    self.service.host, self.service.port
-                ) as client:
+                if self.service.port:
+                    client = AsyncTcpClient(self.service.host, self.service.port)
+                else:
+                    client = AsyncUnixClient(self.service.host)
+                async with client:
                     await client.write_event(
                         Transcript(
                             user_input.text,
